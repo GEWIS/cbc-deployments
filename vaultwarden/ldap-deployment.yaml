@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vaultwarden-ldap
+spec:
+  replicas: 0
+  selector: { matchLabels: { app: vaultwarden-ldap } }
+  template:
+    metadata: { labels: { app: vaultwarden-ldap } }
+    spec:
+      containers:
+        - name: ldap
+          image: vividboarder/vaultwarden_ldap:2.2.1
+          env:
+            - { name: CONFIG_PATH, value: /config/config.toml }
+          volumeMounts:
+            - { name: config, mountPath: /config, readOnly: true }
+      volumes:
+        - name: config
+          secret: { secretName: vaultwarden-ldap-config }

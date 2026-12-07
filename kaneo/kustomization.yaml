@@ -9,5 +9,5 @@ resources:
   - s3-external-secret.yaml
   - mailer/mailer-cbc-secrets.yaml
   - mailer/mailer-cbc-deployment.yaml
-  - mailer/mailer-geflitst-secrets.yaml
-  - mailer/mailer-geflitst-deployment.yaml
+  - mailer/mailer-secrets.yaml
+  - mailer/mailer-deployment.yaml

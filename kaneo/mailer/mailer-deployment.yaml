@@ -2,7 +2,7 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  # GEFLITST kaneo mailer
+  # Kaneo mailer
   #
   # Turns email into Kaneo tasks: polls IMAP, creates a task per message in the
   # project/column named by the X-Kaneo-Project-Id / X-Kaneo-Column headers.
@@ -16,19 +16,19 @@ metadata:
   #
   # One mailer per inbox: to add more, duplicate this Deployment (and the
   # Secret) with a new name, own IMAP mailbox, and own KANEO_API_KEY.
-  name: kaneo-mailer-geflitst
+  name: kaneo-mailer
 spec:
   replicas: 1
   selector:
     matchLabels:
-      io.kompose.service: kaneo-mailer-geflitst
+      io.kompose.service: kaneo-mailer
   template:
     metadata:
       labels:
-        io.kompose.service: kaneo-mailer-geflitst
+        io.kompose.service: kaneo-mailer
     spec:
       containers:
-        - name: kaneo-mailer-geflitst
+        - name: kaneo-mailer
           image: ghcr.io/gewis/kaneo-mailer:1.1.0
           imagePullPolicy: IfNotPresent
           env:
@@ -48,7 +48,7 @@ spec:
               value: Europe/Amsterdam
           envFrom:
             - secretRef:
-                name: kaneo-mailer-geflitst-secrets
+                name: kaneo-mailer-secrets
       dnsConfig:
         options:
           - name: ndots

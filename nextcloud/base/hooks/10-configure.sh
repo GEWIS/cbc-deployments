@@ -55,8 +55,9 @@ occ app:install groupfolders || occ app:enable groupfolders
 occ config:system:set groupfolders.quota.default --type=integer --value=2147483648 # 2 GiB
 
 # Sharing (Administration settings > Sharing). Team folders stay the main way to share;
-# only admin group members may create shares (anyone can receive them). They share from
-# the team folders, where scripts/team-folders.sh gives the admin group read and share.
+# only members of the Keycloak group "Nextcloud - Share permissions" may create shares
+# (anyone can receive them). They share from the team folders, where
+# scripts/team-folders.sh gives that group read and share.
 # No --type: occ keeps a key's stored type (keys saved from the admin UI are "mixed")
 # and would otherwise prompt to change it, which aborts here without a TTY. 'yes'/'no'
 # reads correctly whether the key is a 'yes'/'no' string or a boolean.
@@ -73,7 +74,7 @@ occ config:app:set core shareapi_enforce_links_password --value=no
 occ config:app:set core shareapi_allow_links_exclude_groups --value='[]'
 occ config:app:set core shareapi_allow_custom_tokens --value=yes
 occ config:app:set core shareapi_exclude_groups --value=allow
-occ config:app:set core shareapi_exclude_groups_list --value='["admin"]'
+occ config:app:set core shareapi_exclude_groups_list --value='["Nextcloud - Share permissions"]'
 occ config:app:set core shareapi_default_internal_expire_date --value=no
 occ config:app:set core shareapi_default_remote_expire_date --value=no
 occ config:app:set core shareapi_default_expire_date --value=no
@@ -140,8 +141,9 @@ occ app:install user_oidc || occ app:enable user_oidc
 
 # Idempotent upsert; re-running also flushes the provider JWKS cache.
 # --clientsecret-env keeps the secret out of the process list.
-# Only the FILES-datas-<share>-RO/-RW permission groups are synced (they drive the team
-# folders); with the login restriction, users without any of them cannot log in.
+# Only the FILES-datas-<share>-RO/-RW permission groups (they drive the team folders) and
+# "Nextcloud - Share permissions" (the only group that may create shares) are synced;
+# with the login restriction, users without any of them cannot log in.
 occ user_oidc:provider GEWIS \
   --clientid="$OIDC_CLIENT_ID" \
   --clientsecret-env='OIDC_CLIENT_SECRET' \
@@ -152,7 +154,7 @@ occ user_oidc:provider GEWIS \
   --mapping-display-name='name' \
   --mapping-groups='groups' \
   --group-provisioning=1 \
-  --group-whitelist-regex='/^FILES-datas-.+-R[OW]$/' \
+  --group-whitelist-regex='/^(FILES-datas-.+-R[OW]|Nextcloud - Share permissions)$/' \
   --group-restrict-login-to-whitelist=1 \
   --unique-uid=0 \
   --check-bearer=0

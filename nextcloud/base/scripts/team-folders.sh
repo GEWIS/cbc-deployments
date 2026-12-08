@@ -1,8 +1,9 @@
 #!/bin/sh
 # Ensures every file share defined by the Keycloak groups FILES-datas-<share>-RO and
 # FILES-datas-<share>-RW has a team folder named <share>: the -RO group gets read and
-# the -RW group read, write, share and delete. The admin group gets read and share on
-# every team folder, as only admins may create shares (see hooks/10-configure.sh).
+# the -RW group read, write, share and delete. The "Nextcloud - Share permissions" group
+# gets read and share on every team folder, as only its members may create shares (see
+# hooks/10-configure.sh); user_oidc creates it once one of them logs in.
 # user_oidc creates the FILES-datas groups on login; the team-folders sidecar in
 # deployment.yaml runs this script every minute.
 # Only missing folders and group assignments are added, so folders can be renamed or
@@ -19,14 +20,18 @@ ready=$(php -r '
 [ "$ready" = 1 ] || exit 0
 
 groups=$(occ group:list 'FILES-datas-' --limit=10000 --output=json)
+sharer='Nextcloud - Share permissions'
+sharer_found=$(occ group:list "$sharer" --limit=10000 --output=json)
 folders=$(occ groupfolders:list --output=json)
 
 # One tab-separated line per missing group assignment: "<folder id or -> <share> <gid>
-# <permissions>". A share's folder is the one already holding one of its groups, else
-# an unassigned folder (the admin group aside) with the share's name, e.g. left over
-# from an interrupted run. A name clash with a folder owned by other groups is
-# reported, not taken over. Every folder, whether or not it belongs to a share, also
-# gets the admin group.
+# <permissions>", or "<folder id> <name> admin -" to remove the admin group. A share's
+# folder is the one already holding one of its groups, else an unassigned folder (the
+# share permission and admin groups aside) with the share's name, e.g. left over from an
+# interrupted run. A name clash with a folder owned by other groups is reported, not
+# taken over. Every folder, whether or not it belongs to a share, also gets the share
+# permission group once it exists. The admin group loses the read and share (17) it
+# used to get on every folder; other admin permissions set in the admin UI are left alone.
 todo=$(php -r '
   $shares = [];
   foreach (array_keys(json_decode($argv[1], true)) as $gid) {
@@ -37,7 +42,8 @@ todo=$(php -r '
   }
   ksort($shares);
   $folders = json_decode($argv[2], true);
-  $admin = ["admin" => "read share"];
+  // group:list searches by substring, so only the exact gid counts.
+  $sharers = array_key_exists($argv[3], json_decode($argv[4], true)) ? [$argv[3] => "read share"] : [];
   $done = [];
   foreach ($shares as $share => $wanted) {
     $folder = null;
@@ -52,14 +58,14 @@ todo=$(php -r '
         if ($f["mountPoint"] !== $share) {
           continue;
         }
-        if (array_diff_key($f["groups_list"], $admin) !== []) {
+        if (array_diff_key($f["groups_list"], $sharers, ["admin" => 17]) !== []) {
           fwrite(STDERR, "==> team folder \"$share\" belongs to other groups, not assigning it to " . implode(", ", array_keys($wanted)) . "\n");
           continue 2;
         }
         $folder = $f;
       }
     }
-    foreach ($wanted + $admin as $gid => $permissions) {
+    foreach ($wanted + $sharers as $gid => $permissions) {
       if (!isset($folder["groups_list"][$gid])) {
         echo $folder["id"] ?? "-", "\t$share\t$gid\t$permissions\n";
       }
@@ -69,11 +75,16 @@ todo=$(php -r '
     }
   }
   foreach ($folders as $f) {
-    if (!isset($done[$f["id"]]) && !isset($f["groups_list"]["admin"])) {
-      echo $f["id"], "\t", $f["mountPoint"], "\tadmin\t", $admin["admin"], "\n";
+    foreach ($sharers as $gid => $permissions) {
+      if (!isset($done[$f["id"]]) && !isset($f["groups_list"][$gid])) {
+        echo $f["id"], "\t", $f["mountPoint"], "\t$gid\t$permissions\n";
+      }
+    }
+    if (($f["groups_list"]["admin"] ?? null) === 17) {
+      echo $f["id"], "\t", $f["mountPoint"], "\tadmin\t-\n";
     }
   }
-' "$groups" "$folders")
+' "$groups" "$folders" "$sharer" "$sharer_found")
 
 tab=$(printf '\t')
 printf '%s\n' "$todo" | while IFS=$tab read -r id share gid permissions; do
@@ -85,6 +96,11 @@ printf '%s\n' "$todo" | while IFS=$tab read -r id share gid permissions; do
       created_share=$share
     fi
     id=$created_id
+  fi
+  if [ "$permissions" = - ]; then
+    occ groupfolders:group "$id" "$gid" --delete
+    echo "==> team folder $id ($share): \"$gid\" removed"
+    continue
   fi
   # shellcheck disable=SC2086 # $permissions is a space-separated list of arguments
   occ groupfolders:group "$id" "$gid" $permissions

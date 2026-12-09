@@ -14,6 +14,12 @@ if ! occ status | grep -q 'installed: true'; then
   exit 0
 fi
 
+# A newer geprint copied in by the geprint-app init container leaves Nextcloud asking for
+# an upgrade; the entrypoint only upgrades when Nextcloud itself changes.
+if occ status | grep -q 'needsDbUpgrade: true'; then
+  occ upgrade
+fi
+
 # The entrypoint only sets trusted domains right after a fresh install; keep them
 # in sync on every start so env changes (or an interrupted install) are applied.
 i=1

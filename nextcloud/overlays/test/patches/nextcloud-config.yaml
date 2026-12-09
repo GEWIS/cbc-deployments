@@ -11,3 +11,4 @@ data:
   OIDC_CLIENT_ID: nextcloud-test
   THEMING_NAME: GEWIS Cloud (test)
   THEMING_COLOR: "#099412"
+  GEPRINT_URL: https://print.gewis.nl

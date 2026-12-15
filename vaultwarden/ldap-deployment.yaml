@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: vaultwarden-ldap
 spec:
-  replicas: 0
+  replicas: 1
   selector: { matchLabels: { app: vaultwarden-ldap } }
   template:
     metadata: { labels: { app: vaultwarden-ldap } }

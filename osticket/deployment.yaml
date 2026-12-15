@@ -90,7 +90,7 @@ spec:
       terminationGracePeriodSeconds: 90
       containers:
         - name: postfix
-          image: juanluisbaptiste/postfix
+          image: juanluisbaptiste/postfix:latest
           imagePullPolicy: Always
           env:
             - name: SERVER_HOSTNAME

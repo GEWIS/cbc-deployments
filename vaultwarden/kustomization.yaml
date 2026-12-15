@@ -7,3 +7,4 @@ resources:
   - secrets.yaml
   - ldap-secret.yaml
   - ldap-deployment.yaml
+  - ingress.yaml

@@ -3,7 +3,7 @@ kind: Deployment
 metadata:
   name: vaultwarden
 spec:
-  replicas: 0
+  replicas: 1
   strategy: { type: Recreate }
   selector: { matchLabels: { app: vaultwarden } }
   template:
@@ -60,6 +60,7 @@ spec:
             - { name: PUSH_INSTALLATION_ID, value: 7cc374ea-6cb2-46ab-8e45-b07600ab0bb8 }
             - { name: PUSH_RELAY_URI, value: "https://api.bitwarden.eu" }
             - { name: PUSH_IDENTITY_URI, value: "https://identity.bitwarden.eu/" }
+            - { name: JOB_POLL_INTERVAL_MS, value: "0" }
           readinessProbe:
             httpGet: { path: /alive, port: http }
           volumeMounts:

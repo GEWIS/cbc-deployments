@@ -1,0 +1,16 @@
+# The geprint app pushes print jobs to print.gewis.nl server-to-server. Inside this pod the
+# name points at netbird/print-internal (fixed ClusterIP in GEWIS/infra), the NetBird reverse
+# proxy in front of GEPRINT, so the request skips Traefik and the Keycloak login. GEPRINT has
+# no authentication of its own: GEWIS/infra's network policy admits only Traefik and these
+# pods to the proxy.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nextcloud
+spec:
+  template:
+    spec:
+      hostAliases:
+        - ip: 10.96.0.80
+          hostnames:
+            - print.gewis.nl

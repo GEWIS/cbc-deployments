@@ -9,3 +9,4 @@ resources:
 patches:
   - path: patches/nextcloud-config.yaml
   - path: patches/collabora.yaml
+  - path: patches/geprint-host-alias.yaml

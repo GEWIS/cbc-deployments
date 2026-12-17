@@ -14,6 +14,12 @@ if ! occ status | grep -q 'installed: true'; then
   exit 0
 fi
 
+# A newer geprint copied in by the geprint-app init container leaves Nextcloud asking for
+# an upgrade; the entrypoint only upgrades when Nextcloud itself changes.
+if occ status | grep -q 'needsDbUpgrade: true'; then
+  occ upgrade
+fi
+
 # The entrypoint only sets trusted domains right after a fresh install; keep them
 # in sync on every start so env changes (or an interrupted install) are applied.
 i=1
@@ -47,6 +53,16 @@ until occ richdocuments:activate-config --wopi-url='http://collabora:9980' --cal
 done
 
 occ app:install forms || occ app:enable forms
+
+# Print from Files: the geprint app pushes PDFs to GEPRINT at GEPRINT_URL, which the pod
+# resolves to the NetBird proxy inside the cluster (hostAliases). Only in overlays that set
+# GEPRINT_URL (test).
+if [ -n "${GEPRINT_URL:-}" ]; then
+  occ app:enable geprint
+  occ config:app:set geprint geprint_url --value="$GEPRINT_URL"
+else
+  occ app:disable geprint
+fi
 
 # Team folders; scripts/team-folders.sh creates one per FILES-datas-<share> group pair.
 occ app:install groupfolders || occ app:enable groupfolders

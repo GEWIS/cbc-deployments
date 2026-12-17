@@ -32,6 +32,22 @@ spec:
           volumeMounts:
             - mountPath: /var/www/data
               name: data
+        # The geprint app (RubenLWF/nextcloud-geprint) is not in the app store; its image
+        # carries the built app, copied fresh into custom_apps on every start.
+        - name: geprint-app
+          image: ghcr.io/rubenlwf/nextcloud-geprint:1.1.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -euc
+            - |
+              mkdir -p /var/www/html/custom_apps
+              rm -rf /var/www/html/custom_apps/geprint
+              cp -r /app/geprint /var/www/html/custom_apps/geprint
+              chown -R 33:33 /var/www/html/custom_apps/geprint
+          volumeMounts:
+            - mountPath: /var/www/html
+              name: html
       containers:
         - name: nextcloud
           image: nextcloud:35.0.3-apache

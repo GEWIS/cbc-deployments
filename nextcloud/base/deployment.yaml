@@ -32,7 +32,7 @@ spec:
       # fails for www-data when it isn't the owner ("Environment not properly prepared").
       initContainers:
         - name: data-permissions
-          image: nextcloud:35.0.3-apache
+          image: nextcloud:35.0.4-apache
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -59,7 +59,7 @@ spec:
               name: html
       containers:
         - name: nextcloud
-          image: nextcloud:35.0.3-apache
+          image: nextcloud:35.0.4-apache
           imagePullPolicy: IfNotPresent
           envFrom: &nextcloud-envfrom
             - configMapRef:
@@ -103,7 +103,7 @@ spec:
               name: theming
               readOnly: true
         - name: cron
-          image: nextcloud:35.0.3-apache
+          image: nextcloud:35.0.4-apache
           imagePullPolicy: IfNotPresent
           command:
             - /cron.sh
@@ -116,7 +116,7 @@ spec:
         # Gives every FILES-datas-<share>-RO/-RW group pair (created by user_oidc on
         # login) a team folder.
         - name: team-folders
-          image: nextcloud:35.0.3-apache
+          image: nextcloud:35.0.4-apache
           imagePullPolicy: IfNotPresent
           command:
             - sh

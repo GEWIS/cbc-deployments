@@ -17,7 +17,7 @@ spec:
       terminationGracePeriodSeconds: 90
       containers:
         - name: cli-rest-api
-          image: bbernhard/signal-cli-rest-api:0.101
+          image: bbernhard/signal-cli-rest-api:0.102
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080

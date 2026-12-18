@@ -1,0 +1,116 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: clio-novnc
+spec:
+  selector:
+    app.kubernetes.io/name: clio
+  ports:
+    - name: novnc
+      port: 6080
+      targetPort: novnc
+      protocol: TCP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: keycloak
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: keycloak
+spec:
+  provider:
+    vault:
+      server: http://openbao-active.openbao.svc:8200
+      path: keycloak
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: keycloak-clio-prod
+          serviceAccountRef:
+            name: keycloak
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: oidc-secret
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: keycloak
+    kind: SecretStore
+  target:
+    name: oidc-secret
+  dataFrom:
+    - extract:
+        key: clio-prod/clio-prod
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: keycloak
+spec:
+  plugin:
+    traefik-oidc-auth:
+      Provider:
+        Url: https://auth.gewis.nl/realms/GEWISWG
+        ClientId: clio-prod
+        ValidAudience: clio-prod
+        ClientSecret: urn:k8s:secret:oidc-secret:providerClientSecret
+      Secret: urn:k8s:secret:oidc-secret:pluginSecret
+      Authorization:
+        AssertClaims:
+          - Name: groups
+            AnyOf:
+              - "Organ - CBC"
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: novnc-root
+spec:
+  redirectRegex:
+    regex: ^https://clio\.gewis\.nl/?$
+    replacement: https://clio.gewis.nl/vnc.html?autoconnect=true&resize=scale
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: clio-novnc
+  annotations:
+    external-dns.alpha.kubernetes.io/target: router02.net.gewis.nl
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`clio.gewis.nl`)
+      kind: Rule
+      middlewares:
+        - name: keycloak
+        - name: novnc-root
+      services:
+        - name: clio-novnc
+          port: 6080
+  tls: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clio-novnc
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: clio
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - port: 6080
+          protocol: TCP

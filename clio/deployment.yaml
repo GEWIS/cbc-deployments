@@ -1,0 +1,109 @@
+# Teams for Linux on a virtual display, with Clio as its incoming-call hook.
+# The Kubernetes counterpart of docker/compose.yaml; see deploy/README.md.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clio
+  labels:
+    app.kubernetes.io/name: clio
+spec:
+  # One Teams client per sign-in session: a second replica would share the
+  # session volume, and a rolling update would briefly run two.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: clio
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: clio
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        # Lets the clio user write to the Longhorn volume. It also makes the
+        # mounted secrets group-readable (group 1000, which only clio is in),
+        # so Clio logs a permissions warning for the key file; that is expected.
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: clio
+          # 0.2.0 or newer: VNC_NO_PASSWORD below needs it.
+          image: ghcr.io/willsmiff/clio:0.2.0
+          imagePullPolicy: IfNotPresent
+          env:
+            # Aurora core inside the cluster, so calls never leave it.
+            - name: AURORA_URL
+              value: http://core.aurora-prod.svc.cluster.local:3000
+            - name: AURORA_API_KEY_FILE
+              value: /run/secrets/clio/aurora_api_key
+            # noVNC without its own password: the Keycloak login in
+            # novnc.yaml guards it, and its NetworkPolicy admits only Traefik.
+            - name: VNC_NO_PASSWORD
+              value: "1"
+          ports:
+            - name: novnc
+              containerPort: 6080
+              protocol: TCP
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pgrep -f teams-for-linux > /dev/null"]
+            initialDelaySeconds: 120
+            periodSeconds: 60
+            timeoutSeconds: 5
+          resources:
+            # Almost all of this is Teams (Electron). What Chromium actually
+            # writes to /dev/shm below also counts towards the limit.
+            requests:
+              cpu: 250m
+              memory: 768Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: teams-session
+              mountPath: /home/clio/.config/teams-for-linux
+            - name: secrets
+              mountPath: /run/secrets/clio
+              readOnly: true
+            - name: logs
+              mountPath: /var/log/clio
+            - name: tmp
+              mountPath: /tmp
+            - name: shm
+              mountPath: /dev/shm
+            # To add local names on top of Aurora's caller directory, create
+            # a ConfigMap `clio-phonebook` with a `phonebook.csv` key and
+            # uncomment this and the volume below.
+            # - name: phonebook
+            #   mountPath: /opt/clio/phonebook.csv
+            #   subPath: phonebook.csv
+            #   readOnly: true
+      volumes:
+        # The Teams sign-in session. Treat it like a password.
+        - name: teams-session
+          persistentVolumeClaim:
+            claimName: teams-session
+        - name: secrets
+          secret:
+            secretName: clio-secrets
+            defaultMode: 0400
+        # Call and Clio logs, also readable with `kubectl exec`. They hold
+        # caller names and numbers, so they go with the pod.
+        - name: logs
+          emptyDir:
+            sizeLimit: 100Mi
+        # A fresh /tmp on every start, so no display lock survives a restart.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+        # Chromium needs more shared memory than the 64 MB default.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 1Gi
+        # - name: phonebook
+        #   configMap:
+        #     name: clio-phonebook

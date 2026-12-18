@@ -1,0 +1,67 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: music
+  labels:
+    app.kubernetes.io/name: music
+spec:
+  # One Spotify client per sign-in session: a rolling update would briefly run
+  # two on the same volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: music
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: music
+    spec:
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        runAsNonRoot: true
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      hostname: vnc
+      containers:
+        - name: spotify
+          image: ghcr.io/rubenlwf/music.gewis.nl:0.3.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: novnc
+              containerPort: 6080
+              protocol: TCP
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pgrep -x spotify && pgrep -x x11vnc && pgrep -f websockify"]
+            initialDelaySeconds: 60
+            periodSeconds: 60
+            timeoutSeconds: 5
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 1536Mi
+          volumeMounts:
+            - name: spotify-session
+              mountPath: /home/spotify/.config/spotify
+            - name: tmp
+              mountPath: /tmp
+            - name: shm
+              mountPath: /dev/shm
+      volumes:
+        # The Spotify sign-in session. Treat it like a password.
+        - name: spotify-session
+          persistentVolumeClaim:
+            claimName: spotify-session
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+        # Chromium needs more shared memory than the 64 MB default.
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi

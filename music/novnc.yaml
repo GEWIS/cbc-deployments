@@ -1,0 +1,111 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: music-novnc
+spec:
+  selector:
+    app.kubernetes.io/name: music
+  ports:
+    - name: novnc
+      port: 6080
+      targetPort: novnc
+      protocol: TCP
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: keycloak
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: keycloak
+spec:
+  provider:
+    vault:
+      server: http://openbao-active.openbao.svc:8200
+      path: keycloak
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: keycloak-music-prod
+          serviceAccountRef:
+            name: keycloak
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: oidc-secret
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: keycloak
+    kind: SecretStore
+  target:
+    name: oidc-secret
+  dataFrom:
+    - extract:
+        key: music-prod/music-prod
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: keycloak
+spec:
+  plugin:
+    traefik-oidc-auth:
+      Provider:
+        Url: https://auth.gewis.nl/realms/GEWISWG
+        ClientId: music-prod
+        ValidAudience: music-prod
+        ClientSecret: urn:k8s:secret:oidc-secret:providerClientSecret
+      Secret: urn:k8s:secret:oidc-secret:pluginSecret
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: novnc-root
+spec:
+  redirectRegex:
+    regex: ^https://music\.gewis\.nl/?$
+    replacement: https://music.gewis.nl/vnc.html?autoconnect=true&resize=scale
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: music-novnc
+  annotations:
+    external-dns.alpha.kubernetes.io/target: router02.net.gewis.nl
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`music.gewis.nl`)
+      kind: Rule
+      middlewares:
+        - name: keycloak
+        - name: novnc-root
+      services:
+        - name: music-novnc
+          port: 6080
+  tls: {}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: music-novnc
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: music
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - port: 6080
+          protocol: TCP

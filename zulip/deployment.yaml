@@ -58,7 +58,7 @@ spec:
     spec:
       containers:
         - name: memcached
-          image: memcached:alpine
+          image: memcached:alpine@sha256:6cddaa7796e9322de7ca2778b48ed7878c51b6514acaa68773f3282a75c76f32
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -100,7 +100,7 @@ spec:
     spec:
       containers:
         - name: rabbitmq
-          image: rabbitmq:alpine
+          image: rabbitmq:alpine@sha256:7238c0fb55d0f18f338b675113e8d09222a2bf9749cd3bccc74e88a8fae99151
           imagePullPolicy: IfNotPresent
           env:
             - name: RABBITMQ_DEFAULT_USER

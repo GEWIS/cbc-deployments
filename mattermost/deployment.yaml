@@ -26,7 +26,7 @@ spec:
       # Mattermost serves that file as-is, so writing it there on every start pins it to git.
       initContainers:
         - name: plugin-cache
-          image: curlimages/curl:8.22.0
+          image: curlimages/curl:8.24.0
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -86,7 +86,7 @@ spec:
             - mountPath: /plugins
               name: plugins
         - name: file-store
-          image: curlimages/curl:8.22.0
+          image: curlimages/curl:8.24.0
           imagePullPolicy: IfNotPresent
           command:
             - sh
@@ -271,7 +271,7 @@ spec:
         # Mattermost has no admin bootstrap setting, so this creates the local cbclocal system
         # admin with the password from the secret once, and restores its roles on every start.
         - name: admin
-          image: curlimages/curl:8.22.0
+          image: curlimages/curl:8.24.0
           imagePullPolicy: IfNotPresent
           # The socket is only accessible to the mattermost user.
           securityContext:

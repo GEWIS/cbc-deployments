@@ -134,7 +134,7 @@ spec:
               name: plugins
       containers:
         - name: mattermost
-          image: mattermost/mattermost-team-edition:11.11.1
+          image: mattermost/mattermost-team-edition:11.11.6
           imagePullPolicy: IfNotPresent
           envFrom:
             - secretRef:

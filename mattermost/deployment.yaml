@@ -50,7 +50,7 @@ spec:
         # Writes /plugins/channel-auto-join.tar.gz only when the stored bundle is outdated. The
         # bundle records a hash of the source and `go version`; go.sum pins the dependencies.
         - name: channel-auto-join
-          image: golang:1.27.2-alpine
+          image: golang:1.27.5-alpine
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsUser: 65532
@@ -356,7 +356,7 @@ spec:
       # built at startup.
       initContainers:
         - name: build
-          image: golang:1.26.3-alpine
+          image: golang:1.27.5-alpine
           imagePullPolicy: IfNotPresent
           securityContext:
             runAsUser: 65532

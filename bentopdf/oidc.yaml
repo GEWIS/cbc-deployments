@@ -1,0 +1,50 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: keycloak
+---
+apiVersion: external-secrets.io/v1
+kind: SecretStore
+metadata:
+  name: keycloak
+spec:
+  provider:
+    vault:
+      server: http://openbao-active.openbao.svc:8200
+      path: keycloak
+      version: v2
+      auth:
+        kubernetes:
+          mountPath: kubernetes
+          role: keycloak-bentopdf-prod
+          serviceAccountRef:
+            name: keycloak
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: oidc-secret
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: keycloak
+    kind: SecretStore
+  target:
+    name: oidc-secret
+  dataFrom:
+    - extract:
+        key: bentopdf-prod/bentopdf-prod
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: keycloak
+spec:
+  plugin:
+    traefik-oidc-auth:
+      Provider:
+        Url: https://auth.gewis.nl/realms/GEWISWG
+        ClientId: bentopdf-prod
+        ValidAudience: bentopdf-prod
+        ClientSecret: urn:k8s:secret:oidc-secret:providerClientSecret
+      Secret: urn:k8s:secret:oidc-secret:pluginSecret

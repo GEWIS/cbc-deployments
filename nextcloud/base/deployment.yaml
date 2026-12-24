@@ -179,7 +179,7 @@ spec:
     spec:
       containers:
         - name: redis
-          image: redis:8.6-alpine
+          image: redis:8.12-alpine
           imagePullPolicy: IfNotPresent
           # Cache + file locks only, no persistence: losing it on restart is safe.
           args:

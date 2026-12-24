@@ -11,7 +11,7 @@ spec:
     spec:
       containers:
         - name: vaultwarden
-          image: vaultwarden/server:1.37.1-alpine
+          image: vaultwarden/server:1.38.0-alpine
           ports: [{ name: http, containerPort: 9401 }]
           envFrom:
             - secretRef: { name: vaultwarden-secrets }

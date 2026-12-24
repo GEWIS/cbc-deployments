@@ -1,0 +1,130 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stirlingpdf
+  labels:
+    app.kubernetes.io/name: stirlingpdf
+spec:
+  # A single replica owns the embedded database in /configs.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: stirlingpdf
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: stirlingpdf
+    spec:
+      terminationGracePeriodSeconds: 60
+      securityContext:
+        fsGroup: 1000
+        fsGroupChangePolicy: OnRootMismatch
+      containers:
+        - name: stirlingpdf
+          image: docker.stirlingpdf.com/stirlingtools/stirling-pdf:3.6.2
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: LANGS
+              value: en_GB
+            - name: SECURITY_ENABLELOGIN
+              value: "true"
+            - name: SECURITY_LOGINMETHOD
+              value: oauth2
+            - name: SECURITY_INITIALLOGIN_USERNAME
+              value: cbclocal
+            - name: SECURITY_INITIALLOGIN_PASSWORD
+              value: cbclocal
+            - name: SECURITY_OAUTH2_ENABLED
+              value: "true"
+            - name: SECURITY_OAUTH2_ISSUER
+              value: https://auth.gewis.nl/realms/GEWISWG
+            - name: SECURITY_OAUTH2_CLIENTID
+              value: stirlingpdf-prod
+            - name: SECURITY_OAUTH2_CLIENTSECRET
+              valueFrom:
+                secretKeyRef:
+                  name: stirlingpdf-secrets
+                  key: SECURITY_OAUTH2_CLIENTSECRET
+            - name: SECURITY_OAUTH2_SCOPES
+              value: "openid, profile, email"
+            - name: SECURITY_OAUTH2_USEASUSERNAME
+              value: preferred_username
+            - name: SECURITY_OAUTH2_PROVIDER
+              value: GEWISWG
+            - name: SYSTEM_BACKENDURL
+              value: https://pdf.gewis.nl
+            - name: SYSTEM_FRONTENDURL
+              value: https://pdf.gewis.nl
+            - name: LEGAL_TERMSANDCONDITIONS
+              value: ""
+            - name: LEGAL_PRIVACYPOLICY
+              value: https://gewis.nl/en/association/regulations/privacy-statement
+            - name: SYSTEM_SHOWUPDATEONLYADMIN
+              value: "true"
+            - name: SYSTEM_ENABLEANALYTICS
+              value: "false"
+            - name: UI_APPNAMENAVBAR
+              value: GEPDF
+            - name: UI_LANGUAGES
+              value: en_GB
+            - name: ENDPOINTS_GROUPSTOREMOVE
+              value: filter
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          startupProbe:
+            httpGet:
+              path: /api/v1/info/status
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/v1/info/status
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /api/v1/info/status
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 500m
+              memory: 1Gi
+            limits:
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /configs
+              subPath: configs
+            - name: data
+              mountPath: /customFiles
+              subPath: customFiles
+            - name: data
+              mountPath: /logs
+              subPath: logs
+            - name: data
+              mountPath: /pipeline
+              subPath: pipeline
+            - name: data
+              mountPath: /storage
+              subPath: storage
+            - name: data
+              mountPath: /usr/share/tessdata
+              subPath: tessdata
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: stirlingpdf-data

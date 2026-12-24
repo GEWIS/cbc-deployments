@@ -1,5 +1,5 @@
 # Teams for Linux on a virtual display, with Clio as its incoming-call hook.
-# The Kubernetes counterpart of docker/compose.yaml; see deploy/README.md.
+# The Kubernetes counterpart of docker/compose.yaml; see README.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:

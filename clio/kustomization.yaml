@@ -8,5 +8,5 @@ resources:
   - deployment.yaml
   # noVNC behind a Keycloak login, at clio.gewis.nl.
   - novnc.yaml
-  # Generated with kubeseal from secret.template.yaml; see deploy/README.md.
+  # Generated with kubeseal from secret.template.yaml; see README.md.
   - sealed-secret.yaml

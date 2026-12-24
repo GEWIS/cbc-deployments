@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: slugshrink
-          image: ghcr.io/luukblankenstijn/slugshrink:latest
+          image: ghcr.io/luukblankenstijn/slugshrink:latest@sha256:ce7a174b049741dd8c3571c28edaccc35f1d6da94856d2cc76291c394cead5b3
           imagePullPolicy: Always
           env:
             - name: DB_TYPE
